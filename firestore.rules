@@ -1,0 +1,257 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isEditor() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/editors/$(request.auth.uid));
+    }
+
+    function allowedKeys() {
+      return [
+        'placeId',
+        'sentence',
+        'image',
+        'imageMimeType',
+        'imageWidth',
+        'imageHeight',
+        'imageSize',
+        'author',
+        'date',
+        'createdAt',
+        'updatedAt'
+      ];
+    }
+
+    function validDate(value) {
+      return value is string
+        && value.size() == 10
+        && value.matches('^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$');
+    }
+
+    function validSentence(value) {
+      return value == null
+        || (value is string && value.size() > 0 && value.size() <= 10000);
+    }
+
+    function noImage(data) {
+      return data.image == null
+        && data.imageMimeType == null
+        && data.imageWidth == null
+        && data.imageHeight == null
+        && data.imageSize == null;
+    }
+
+    function validImage(data) {
+      return data.image is bytes
+        && data.image.size() > 0
+        && data.image.size() <= 512000
+        && data.imageSize is int
+        && data.imageSize == data.image.size()
+        && data.imageMimeType in ['image/webp', 'image/jpeg', 'image/png']
+        && data.imageWidth is int
+        && data.imageHeight is int
+        && data.imageWidth > 0
+        && data.imageHeight > 0
+        && data.imageWidth <= 1600
+        && data.imageHeight <= 1600;
+    }
+
+    function validDocument(data, placeId) {
+      return data.keys().hasOnly(allowedKeys())
+        && data.keys().hasAll(allowedKeys())
+        && data.placeId == placeId
+        && data.author is string
+        && data.author.size() > 0
+        && data.author.size() <= 200
+        && validDate(data.date)
+        && validSentence(data.sentence)
+        && (
+          (data.sentence is string && data.sentence.size() > 0)
+          || data.image is bytes
+        )
+        && (
+          noImage(data)
+          || validImage(data)
+        );
+    }
+
+    match /editors/{userId} {
+      allow get: if request.auth != null && request.auth.uid == userId;
+      allow list, create, update, delete: if false;
+    }
+
+    function validTag(tag) {
+      return tag is string
+        && tag.size() > 0
+        && tag.size() <= 40
+        && tag.matches('^[a-z0-9]+([ -][a-z0-9]+)*$');
+    }
+
+    function validTags(tags) {
+      return tags is list
+        && tags.size() <= 8
+        && (tags.size() < 1 || validTag(tags[0]))
+        && (tags.size() < 2 || validTag(tags[1]))
+        && (tags.size() < 3 || validTag(tags[2]))
+        && (tags.size() < 4 || validTag(tags[3]))
+        && (tags.size() < 5 || validTag(tags[4]))
+        && (tags.size() < 6 || validTag(tags[5]))
+        && (tags.size() < 7 || validTag(tags[6]))
+        && (tags.size() < 8 || validTag(tags[7]));
+    }
+
+    function validPlaceMeta(data) {
+      return data.keys().hasOnly(['englishName', 'tags', 'updatedAt'])
+        && data.keys().hasAll(['updatedAt'])
+        && data.updatedAt == request.time
+        && (
+          !data.keys().hasAny(['englishName'])
+          || (data.englishName is string && data.englishName.size() <= 500)
+        )
+        && (
+          !data.keys().hasAny(['tags'])
+          || validTags(data.tags)
+        );
+    }
+
+    function isArcGisPlaceId(placeId) {
+      return placeId.matches('^[0-9]+$');
+    }
+
+    function isCustomPlaceId(placeId) {
+      return placeId.matches('^c[0-9a-f]{16}$');
+    }
+
+    function validLatitude(value) {
+      return value is number && value >= -90 && value <= 90;
+    }
+
+    function validLongitude(value) {
+      return value is number && value >= -180 && value <= 180;
+    }
+
+    function validCustomPlace(data) {
+      return data.custom == true
+        && data.keys().hasOnly([
+          'custom',
+          'name',
+          'englishName',
+          'extraInfo',
+          'lat',
+          'lng',
+          'tags',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasAll(['custom', 'name', 'lat', 'lng', 'createdAt', 'updatedAt'])
+        && data.name is string
+        && data.name.size() > 0
+        && data.name.size() <= 200
+        && validLatitude(data.lat)
+        && validLongitude(data.lng)
+        && (
+          !data.keys().hasAny(['englishName'])
+          || (data.englishName is string && data.englishName.size() <= 500)
+        )
+        && (
+          !data.keys().hasAny(['extraInfo'])
+          || (data.extraInfo is string && data.extraInfo.size() <= 2000)
+        )
+        && (
+          !data.keys().hasAny(['tags'])
+          || validTags(data.tags)
+        )
+        && data.createdAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    match /places/{placeId} {
+      allow get, list: if true;
+      allow create: if isEditor() && (
+        (
+          isArcGisPlaceId(placeId)
+          && validPlaceMeta(request.resource.data)
+        )
+        || (
+          isCustomPlaceId(placeId)
+          && validCustomPlace(request.resource.data)
+          && request.resource.data.createdAt == request.time
+        )
+      );
+      allow update: if isEditor() && (
+        (
+          isArcGisPlaceId(placeId)
+          && validPlaceMeta(request.resource.data)
+        )
+        || (
+          isCustomPlaceId(placeId)
+          && resource.data.custom == true
+          && validCustomPlace(request.resource.data)
+          && request.resource.data.createdAt == resource.data.createdAt
+        )
+      );
+      allow delete: if isEditor()
+        && isCustomPlaceId(placeId)
+        && resource.data.custom == true;
+
+      match /documents/{documentId} {
+        allow read: if true;
+
+        allow create: if isEditor()
+          && validDocument(request.resource.data, placeId)
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.updatedAt == request.time;
+
+        allow update: if isEditor()
+          && validDocument(request.resource.data, placeId)
+          && request.resource.data.createdAt == resource.data.createdAt
+          && request.resource.data.placeId == resource.data.placeId
+          && request.resource.data.updatedAt == request.time;
+
+        allow delete: if isEditor();
+      }
+    }
+
+    function validDirectionWord(value) {
+      return value is string && value.size() <= 80;
+    }
+
+    function validLanguageDirections(data) {
+      return data.keys().hasOnly([
+          'north',
+          'south',
+          'east',
+          'west',
+          'upstream',
+          'downstream',
+          'updatedAt'
+        ])
+        && data.keys().hasAll([
+          'north',
+          'south',
+          'east',
+          'west',
+          'upstream',
+          'downstream',
+          'updatedAt'
+        ])
+        && validDirectionWord(data.north)
+        && validDirectionWord(data.south)
+        && validDirectionWord(data.east)
+        && validDirectionWord(data.west)
+        && validDirectionWord(data.upstream)
+        && validDirectionWord(data.downstream)
+        && data.updatedAt == request.time;
+    }
+
+    match /language/{docId} {
+      allow get: if docId == 'directions';
+      allow list: if false;
+      allow create, update: if isEditor()
+        && docId == 'directions'
+        && validLanguageDirections(request.resource.data);
+      allow delete: if false;
+    }
+  }
+}

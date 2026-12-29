@@ -1,0 +1,20 @@
+node_modules/
+dist/
+.firebase/
+.firebaserc
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
+*.local
+.DS_Store
+Thumbs.db
+
+# Unsanitised ArcGIS exports and cultural popup HTML. Keep local backups only.
+data/source/
+
+# Local editor notes that may contain account identifiers
+.env
+.env.*
+
+# Verb Builder database, kept local unless sharing is authorised.
+public/data/verbs.json

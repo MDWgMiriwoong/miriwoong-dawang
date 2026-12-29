@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Miriwoong Language Atlas</title>
+    <link rel="stylesheet" href="./css/styles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#map">Skip to map</a>
+
+    <header class="app-header">
+      <div class="brand">
+        <h1>Miriwoong Language Atlas</h1>
+        <p id="mode-banner" class="mode-banner" hidden></p>
+      </div>
+
+      <form id="search-form" class="search-form" role="search">
+        <label class="visually-hidden" for="place-search">Search places</label>
+        <input
+          id="place-search"
+          type="search"
+          placeholder="Search places"
+          autocomplete="off"
+          aria-autocomplete="list"
+          aria-controls="search-results"
+        />
+        <ul id="search-results" class="search-results" hidden></ul>
+      </form>
+
+      <div class="header-actions">
+        <button type="button" id="settings-btn" class="btn">Settings</button>
+        <button type="button" id="games-btn" class="btn">Games</button>
+        <button type="button" id="present-btn" class="btn">Presentation</button>
+        <button type="button" id="signin-btn" class="btn btn-primary">Teacher sign-in</button>
+        <button type="button" id="signout-btn" class="btn" hidden>Sign out</button>
+        <button type="button" id="export-btn" class="btn" hidden>Export</button>
+      </div>
+    </header>
+
+    <main class="app-main">
+      <section class="map-pane" aria-label="Map">
+        <div id="map" tabindex="0"></div>
+        <p id="place-placing-banner" class="place-placing-banner" hidden>
+          Click the map to choose the place location. Press Escape to cancel.
+        </p>
+        <div id="direction-compass" class="direction-compass" hidden></div>
+        <div class="map-toolbar" aria-label="Map controls">
+          <button type="button" id="reset-extent-btn" class="btn">Reset extent</button>
+          <fieldset class="layer-toggles">
+            <legend class="visually-hidden">Map layers</legend>
+            <label><input type="checkbox" id="toggle-places" checked /> Places</label>
+            <label><input type="checkbox" id="toggle-rivers" checked /> Rivers</label>
+            <label><input type="checkbox" id="toggle-waterbodies" checked /> Waterbodies</label>
+            <label><input type="checkbox" id="toggle-basemap" /> Street map</label>
+            <label><input type="checkbox" id="toggle-satellite" checked /> Satellite</label>
+            <label><input type="checkbox" id="toggle-directions" checked /> Directions</label>
+          </fieldset>
+          <button type="button" id="edit-language-btn" class="btn editor-only" hidden>
+            Edit language
+          </button>
+          <button type="button" id="add-place-btn" class="btn editor-only" hidden>
+            Add place
+          </button>
+          <div id="tag-filter" class="tag-filter" hidden>
+            <button type="button" id="tag-filter-btn" class="btn" aria-expanded="false" aria-controls="tag-filter-panel">
+              Tags
+            </button>
+            <div id="tag-filter-panel" class="tag-filter-panel" hidden>
+              <p class="tag-filter-help">Show places with any selected tag.</p>
+              <div id="tag-filter-options" class="tag-filter-options"></div>
+              <button type="button" id="tag-filter-clear" class="btn">Show all places</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <aside id="sidebar" class="sidebar" hidden aria-labelledby="place-name">
+        <div class="sidebar-header">
+          <button type="button" id="sidebar-close" class="icon-btn" aria-label="Close place panel">×</button>
+          <h2 id="place-name"></h2>
+          <div class="place-english-row">
+            <p id="place-english" class="place-english"></p>
+            <button
+              type="button"
+              id="edit-english-btn"
+              class="icon-btn edit-english-btn editor-only"
+              hidden
+              aria-label="Edit English name"
+              title="Edit English name"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path
+                  fill="currentColor"
+                  d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.06-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.03 7.03 0 0 0-1.63-.94l-.36-2.54A.49.49 0 0 0 13.9 2h-3.8a.49.49 0 0 0-.49.42l-.36 2.54c-.59.24-1.13.55-1.63.94l-2.39-.96a.5.5 0 0 0-.6.22L2.71 8.48a.5.5 0 0 0 .12.64l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94L2.83 14.58a.5.5 0 0 0-.12.64l1.92 3.32c.13.23.4.32.64.22l2.39-.96c.5.39 1.04.7 1.63.94l.36 2.54c.05.24.25.42.49.42h3.8c.24 0 .44-.18.49-.42l.36-2.54c.59-.24 1.13-.55 1.63-.94l2.39.96c.24.1.51 0 .64-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58ZM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7Z"
+                />
+              </svg>
+            </button>
+          </div>
+          <div class="place-tags-row">
+            <ul id="place-tags" class="place-tags" hidden></ul>
+            <p id="place-tags-empty" class="muted editor-only" hidden>No tags</p>
+            <button
+              type="button"
+              id="edit-tags-btn"
+              class="icon-btn edit-tags-btn editor-only"
+              hidden
+              aria-label="Edit tags"
+              title="Edit tags"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path
+                  fill="currentColor"
+                  d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.06-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.03 7.03 0 0 0-1.63-.94l-.36-2.54A.49.49 0 0 0 13.9 2h-3.8a.49.49 0 0 0-.49.42l-.36 2.54c-.59.24-1.13.55-1.63.94l-2.39-.96a.5.5 0 0 0-.6.22L2.71 8.48a.5.5 0 0 0 .12.64l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94L2.83 14.58a.5.5 0 0 0-.12.64l1.92 3.32c.13.23.4.32.64.22l2.39-.96c.5.39 1.04.7 1.63.94l.36 2.54c.05.24.25.42.49.42h3.8c.24 0 .44-.18.49-.42l.36-2.54c.59-.24 1.13-.55 1.63-.94l2.39.96c.24.1.51 0 .64-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58ZM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7Z"
+                />
+              </svg>
+            </button>
+          </div>
+          <p id="place-extra" class="place-extra"></p>
+          <div id="place-audio" class="place-audio" hidden></div>
+          <button type="button" id="street-view-btn" class="btn street-view-btn" hidden>
+            Street View
+          </button>
+          <p id="document-count" class="document-count"></p>
+        </div>
+        <div id="sidebar-status" class="status" hidden></div>
+        <div id="document-list" class="document-list"></div>
+        <div class="sidebar-footer">
+          <button type="button" id="load-more-btn" class="btn" hidden>Load more</button>
+          <button type="button" id="edit-place-btn" class="btn editor-only" hidden>Edit place</button>
+          <button type="button" id="delete-place-btn" class="btn btn-danger editor-only" hidden>
+            Delete place
+          </button>
+          <button type="button" id="add-document-btn" class="btn btn-primary" hidden>Add Document</button>
+        </div>
+      </aside>
+    </main>
+
+    <section id="games-screen" class="games-screen" hidden aria-labelledby="games-title"></section>
+
+    <dialog id="start-dialog" class="start-dialog" aria-labelledby="start-title">
+      <h2 id="start-title">Miriwoong Language Atlas</h2>
+      <p class="muted">Choose map or play.</p>
+      <div class="start-menu">
+        <button type="button" id="start-map-btn" class="btn start-menu-btn">Map</button>
+        <button type="button" id="start-play-btn" class="btn btn-primary start-menu-btn">Play</button>
+      </div>
+    </dialog>
+
+    <dialog id="settings-dialog" class="settings-dialog" aria-labelledby="settings-title">
+      <form id="settings-form" method="dialog">
+        <h2 id="settings-title">Settings</h2>
+
+        <label for="text-size-input">Text size</label>
+        <div class="settings-row">
+          <input
+            id="text-size-input"
+            type="range"
+            min="80"
+            max="180"
+            step="5"
+            value="100"
+            aria-valuemin="80"
+            aria-valuemax="180"
+          />
+          <output id="text-size-value" for="text-size-input">100%</output>
+        </div>
+        <p class="muted">Changes place names, sentences and other reading text.</p>
+
+        <label for="bg-opacity-input">Background opacity</label>
+        <div class="settings-row">
+          <input
+            id="bg-opacity-input"
+            type="range"
+            min="0"
+            max="100"
+            step="5"
+            value="100"
+            aria-valuemin="0"
+            aria-valuemax="100"
+          />
+          <output id="bg-opacity-value" for="bg-opacity-input">100%</output>
+        </div>
+        <p class="muted">Fades the plain map background, street map or satellite imagery.</p>
+
+        <div class="dialog-actions">
+          <button type="button" id="settings-reset" class="btn">Reset</button>
+          <button type="button" id="settings-close" class="btn btn-primary">Close</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="english-dialog" class="editor-dialog" aria-labelledby="english-title">
+      <form id="english-form" method="dialog">
+        <h2 id="english-title">Edit English name</h2>
+        <p class="public-warning">
+          The English name is publicly accessible. Do not add restricted cultural information without permission.
+        </p>
+        <label for="english-input">English name</label>
+        <input id="english-input" type="text" maxlength="500" />
+        <p class="muted">Leave this blank to hide the English name.</p>
+        <p id="english-error" class="error" hidden></p>
+        <div class="dialog-actions">
+          <button type="button" id="english-cancel" class="btn">Cancel</button>
+          <button type="submit" id="english-save" class="btn btn-primary">Save</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="tags-dialog" class="editor-dialog" aria-labelledby="tags-title">
+      <form id="tags-form" method="dialog">
+        <h2 id="tags-title">Edit tags</h2>
+        <p class="public-warning">
+          Tags are publicly accessible. Use short labels such as community or station. Do not add restricted cultural information without permission.
+        </p>
+        <p class="muted">A place can have up to 8 tags. Tags can use letters, numbers, spaces and hyphens.</p>
+        <div id="tags-current" class="tag-editor-list" aria-live="polite"></div>
+        <p class="muted">Suggested tags</p>
+        <div id="tags-suggested" class="tag-editor-list"></div>
+        <label for="tags-input">Add a tag</label>
+        <div class="tag-add-row">
+          <input id="tags-input" type="text" maxlength="40" />
+          <button type="button" id="tags-add" class="btn">Add</button>
+        </div>
+        <p id="tags-error" class="error" hidden></p>
+        <div class="dialog-actions">
+          <button type="button" id="tags-cancel" class="btn">Cancel</button>
+          <button type="submit" id="tags-save" class="btn btn-primary">Save</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="language-dialog" class="editor-dialog" aria-labelledby="language-title">
+      <form id="language-form" method="dialog">
+        <h2 id="language-title">Edit language</h2>
+        <p class="public-warning">
+          Direction words are publicly accessible. Do not add restricted cultural information without permission.
+        </p>
+        <p class="muted">Leave a box blank to show only the English label on that arrow.</p>
+        <label for="language-north">North</label>
+        <input id="language-north" type="text" maxlength="80" />
+        <label for="language-south">South</label>
+        <input id="language-south" type="text" maxlength="80" />
+        <label for="language-east">East</label>
+        <input id="language-east" type="text" maxlength="80" />
+        <label for="language-west">West</label>
+        <input id="language-west" type="text" maxlength="80" />
+        <label for="language-upstream">Upstream</label>
+        <input id="language-upstream" type="text" maxlength="80" />
+        <label for="language-downstream">Downstream</label>
+        <input id="language-downstream" type="text" maxlength="80" />
+        <p id="language-error" class="error" hidden></p>
+        <div class="dialog-actions">
+          <button type="button" id="language-cancel" class="btn">Cancel</button>
+          <button type="submit" id="language-save" class="btn btn-primary">Save</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="place-dialog" class="editor-dialog" aria-labelledby="place-dialog-title">
+      <form id="place-form" method="dialog">
+        <h2 id="place-dialog-title">Add place</h2>
+        <p class="public-warning">
+          Place names, notes and coordinates will be publicly accessible. Do not add restricted cultural information without permission.
+        </p>
+        <p class="muted">Enter the place information yourself. The atlas does not look up or invent names.</p>
+        <label for="place-name-input">Miriwoong name</label>
+        <input id="place-name-input" type="text" maxlength="200" required />
+        <label for="place-english-input">English name (optional)</label>
+        <input id="place-english-input" type="text" maxlength="500" />
+        <label for="place-extra-input">Extra notes (optional)</label>
+        <textarea id="place-extra-input" rows="3" maxlength="2000"></textarea>
+        <div class="place-coord-row">
+          <div>
+            <label for="place-lat-input">Latitude</label>
+            <input id="place-lat-input" type="number" step="any" required />
+          </div>
+          <div>
+            <label for="place-lng-input">Longitude</label>
+            <input id="place-lng-input" type="number" step="any" required />
+          </div>
+        </div>
+        <p class="muted">Click the map, or type the coordinates.</p>
+        <button type="button" id="place-choose-map" class="btn">Choose on map</button>
+        <p id="place-form-error" class="error" hidden></p>
+        <div class="dialog-actions">
+          <button type="button" id="place-form-cancel" class="btn">Cancel</button>
+          <button type="submit" id="place-form-save" class="btn btn-primary">Save</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="editor-dialog" class="editor-dialog document-editor" aria-labelledby="editor-title">
+      <form id="editor-form" method="dialog">
+        <h2 id="editor-title">Add Document</h2>
+        <div class="document-editor-body">
+          <p class="public-warning">
+            Saved content will be publicly accessible. Do not add restricted cultural information or photographs without permission.
+          </p>
+          <div class="document-editor-layout">
+            <div class="document-writing">
+              <label for="sentence-input">Miriwoong text (optional)</label>
+              <textarea id="sentence-input" rows="10" maxlength="10000" autofocus></textarea>
+            </div>
+            <div class="document-details">
+              <label for="image-input">Photograph (optional)</label>
+              <div id="image-dropzone" class="image-dropzone">
+                <p id="image-dropzone-copy" class="image-dropzone-copy">
+                  Drop a photograph here, or choose a file from this device.
+                </p>
+                <input
+                  id="image-input"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/*"
+                  aria-describedby="image-dropzone-copy"
+                />
+              </div>
+              <p id="image-progress" class="status" hidden>Processing photograph…</p>
+              <div id="image-preview-wrap" class="image-preview-wrap" hidden>
+                <img id="image-preview" alt="Processed photograph preview" />
+                <p id="image-size-info" class="muted"></p>
+                <div class="preview-actions">
+                  <button type="button" id="replace-image-btn" class="btn">Replace photograph</button>
+                  <button type="button" id="remove-image-btn" class="btn">Remove photograph</button>
+                </div>
+              </div>
+
+              <label for="author-input">Author</label>
+              <input id="author-input" type="text" maxlength="200" required />
+
+              <label for="date-input">Date</label>
+              <input id="date-input" type="date" required />
+            </div>
+          </div>
+        </div>
+
+        <p id="editor-error" class="error" role="alert" hidden></p>
+        <div class="dialog-actions">
+          <button type="button" id="editor-cancel" class="btn">Cancel</button>
+          <button type="submit" id="editor-save" class="btn btn-primary">Save</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="viewer-dialog" class="viewer-dialog" aria-label="Enlarged photograph">
+      <button type="button" id="viewer-close" class="icon-btn viewer-close" aria-label="Close photograph">×</button>
+      <img id="viewer-image" alt="" />
+    </dialog>
+
+    <dialog id="street-view-dialog" class="street-view-dialog" aria-labelledby="street-view-title">
+      <div class="street-view-header">
+        <h2 id="street-view-title">Street View</h2>
+        <button type="button" id="street-view-close" class="icon-btn" aria-label="Close Street View">×</button>
+      </div>
+      <p id="street-view-status" class="street-view-status" role="status"></p>
+      <iframe
+        id="street-view-frame"
+        class="street-view-frame"
+        title="Street View"
+        hidden
+        allowfullscreen
+        referrerpolicy="strict-origin-when-cross-origin"
+      ></iframe>
+      <p class="street-view-maps">
+        <a id="street-view-maps-link" href="#" target="_blank" rel="noopener noreferrer" hidden>
+          Open in Google Maps
+        </a>
+      </p>
+    </dialog>
+
+    <dialog id="confirm-dialog" class="confirm-dialog" aria-labelledby="confirm-title">
+      <h2 id="confirm-title">Delete document?</h2>
+      <p id="confirm-message">This permanently deletes the document and its photograph.</p>
+      <div class="dialog-actions">
+        <button type="button" id="confirm-cancel" class="btn">Cancel</button>
+        <button type="button" id="confirm-delete" class="btn btn-danger">Delete</button>
+      </div>
+    </dialog>
+
+    <button
+      type="button"
+      id="place-modal-backdrop"
+      class="place-modal-backdrop"
+      hidden
+      aria-label="Close place view"
+    ></button>
+
+    <div id="toast" class="toast" hidden role="status"></div>
+
+    <script type="module" src="./js/app.js"></script>
+  </body>
+</html>
