@@ -7,8 +7,6 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: pages
@@ -17,14 +15,18 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      approved: ${{ steps.release.outputs.approved }}
     steps:
       - uses: actions/checkout@v4
-      - name: Require public-release approval
+      - name: Check public-release approval
+        id: release
         run: |
-          if [ ! -f PUBLIC_RELEASE_APPROVED ]; then
-            echo "Geographical data has not been approved for public release."
-            echo "Create PUBLIC_RELEASE_APPROVED only after coordinates and attributes are approved."
-            exit 1
+          if [ -f PUBLIC_RELEASE_APPROVED ]; then
+            echo "approved=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "approved=false" >> "$GITHUB_OUTPUT"
+            echo "Skipping GitHub Pages deployment: PUBLIC_RELEASE_APPROVED is missing." >> "$GITHUB_STEP_SUMMARY"
           fi
       - uses: actions/setup-node@v4
         with:
@@ -35,12 +37,18 @@ jobs:
       - run: npm run validate:audio
       - run: npm run build
       - uses: actions/upload-pages-artifact@v3
+        if: steps.release.outputs.approved == 'true'
         with:
           path: dist
 
   deploy:
     needs: build
+    if: needs.build.outputs.approved == 'true'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

@@ -92,7 +92,7 @@ The **Upstream or downstream?** game uses places within 3 km of the Ord River, i
 4. Duplicate place names exist: Dengawiyem, Marralam and Yirralalem. Marralam OBJECTIDs 41 and 42 share identical coordinates.
 5. OBJECTID 79 is missing from the place export. Existing OBJECTIDs remain unique.
 
-Coordinates and attributes must not be published until the responsible people approve them. The GitHub Pages workflow refuses to deploy unless a file named `PUBLIC_RELEASE_APPROVED` is present. Create that file only after approval.
+Coordinates and attributes must not be published until the responsible people approve them. Without a file named `PUBLIC_RELEASE_APPROVED`, the GitHub Pages workflow still validates and builds the atlas but skips deployment. Create that file only after approval.
 
 ## Place audio
 
