@@ -15,6 +15,7 @@ Teacher instructions are in `TEACHER_GUIDE.md`. Full requirements are in `PROJEC
 - Firebase web configuration for project `thing1-44803` has been added. Google sign-in is enabled in that project.
 - Firestore Security Rules and the composite index on `date` and `createdAt` are in place. Public place panels can load documents. An editor account has been authorised, and a live document save succeeded.
 - Teachers can edit English names, place tags and direction words in the atlas, but the updated Security Rules for those edits still need to be published in the Console.
+- Verb Builder editors can store and publish verb records after the lexicon rules in `firestore.rules` are published.
 - Authorised teachers can add places by entering the name, notes and coordinates themselves. Those places are stored in Firestore and do not change the original geographical files. The updated Security Rules for adding places still need to be published.
 - The map can show compass arrows and Ord River upstream/downstream arrows for classroom language teaching.
 - Classroom games include a direction sentence game and an Ord River upstream/downstream game.
@@ -39,7 +40,7 @@ npm run dev
 
 Open the local URL shown by Vite, usually `http://localhost:5173`.
 
-The **Make a sentence** game needs an approved Verb Builder export at `public/data/verbs.json`. Git ignores this file, so a fresh clone does not include it. Obtain an authorised copy separately; do not commit the local export.
+The **Make a sentence** game loads the shared verb file from `https://mdwgmiriwoong.github.io/miriwoong-dawang/data/verbs.json`. If that published file is not available yet, the atlas falls back to `public/data/verbs.json` or a sibling Verb Builder export. After an editor publishes from the Verb Builder, the **Publish shared verbs** GitHub Action writes `public/data/verbs.json` and deploys GitHub Pages.
 
 Validate geographical files:
 
@@ -256,7 +257,7 @@ On a machine with JDK 21 or later:
 npm run test:rules
 ```
 
-The test checks public reads, blocked writes by visitors, authorised editor writes, image-size limits, and editor-list privacy.
+The test checks public reads, blocked writes by visitors, authorised editor writes, image-size limits, editor-list privacy, and the verb lexicon and publish collections.
 
 To point the website at the emulator during development, set `useFirebaseEmulators = true` in `js/firebase-config.js` and run:
 
@@ -374,6 +375,7 @@ Before any public deployment:
 7. Push to `main`, or run the **Deploy GitHub Pages** workflow.
 8. Add the Pages host to Firebase authorised domains.
 9. Test the live site as a public visitor and as an authorised editor.
+10. Publish the lexicon rules, then publish verbs from the Verb Builder. The **Publish shared verbs** workflow writes `public/data/verbs.json` and deploys Pages. You can also run that workflow by hand.
 
 The workflow builds with `base: './'`, so project sites such as `https://USERNAME.github.io/miriwoong-atlas/` can load CSS, JavaScript and GeoJSON correctly.
 

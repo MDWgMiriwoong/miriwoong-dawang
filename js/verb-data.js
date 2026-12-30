@@ -9,9 +9,19 @@ export const GAME_TENSES = [
   { id: "future", label: "Future" },
 ];
 
+export const SHARED_VERBS_URL =
+  "https://mdwgmiriwoong.github.io/miriwoong-dawang/data/verbs.json";
+
 export function verbDatabaseUrl(baseUrl = import.meta.env?.BASE_URL || "./") {
   const prefix = baseUrl.endsWith("/") ? baseUrl : `${baseUrl}/`;
   return `${prefix}data/verbs.json`;
+}
+
+export function verbDatabaseUrls(
+  sharedUrl = SHARED_VERBS_URL,
+  localUrl = verbDatabaseUrl(),
+) {
+  return [...new Set([sharedUrl, localUrl].filter(Boolean))];
 }
 
 export function validateVerbDatabase(data) {
@@ -24,12 +34,27 @@ export function validateVerbDatabase(data) {
   return data;
 }
 
-export async function loadVerbDatabase(url = verbDatabaseUrl()) {
+async function fetchVerbDatabase(url) {
   const response = await fetch(url);
   if (!response.ok) {
     throw new Error("The verb database could not be loaded. Keep verbs.json available from the Verb Builder.");
   }
   return validateVerbDatabase(await response.json());
+}
+
+export async function loadVerbDatabase(url) {
+  if (url) {
+    return fetchVerbDatabase(url);
+  }
+  const errors = [];
+  for (const candidate of verbDatabaseUrls()) {
+    try {
+      return await fetchVerbDatabase(candidate);
+    } catch (error) {
+      errors.push(error);
+    }
+  }
+  throw errors[0] || new Error("The verb database could not be loaded. Keep verbs.json available from the Verb Builder.");
 }
 
 export function englishLeadFromTranslation(value) {

@@ -227,5 +227,59 @@ await assertFails(deleteDoc(doc(editor, "places/1")));
 await assertSucceeds(deleteDoc(doc(editor, `places/${customPlaceId}/documents/custom-doc`)));
 await assertSucceeds(deleteDoc(doc(editor, `places/${customPlaceId}`)));
 
+const catalog = {
+  schema_version: 1,
+  verbs: [{ verb_id: "be_stay" }],
+  categories: [{ category_id: "root" }],
+  updatedAt: "2026-12-30T00:00:00.000Z",
+  updatedBy: "editor-1",
+};
+const form = {
+  form_id: "be_stay_you_none_modal",
+  verb_id: "be_stay",
+  subject: "you",
+  object: "",
+  tense: "modal",
+  form_type: "modal",
+  miriwoong_form: "benewoo",
+  english_translation: "You should stay.",
+  attestation_status: "attested",
+  notes: "",
+  segments: [],
+  updatedAt: "2026-12-30T00:00:00.000Z",
+  updatedBy: "editor-1",
+};
+await assertSucceeds(setDoc(doc(editor, "lexicon/catalog"), catalog));
+await assertFails(getDoc(doc(unauth, "lexicon/catalog")));
+await assertFails(setDoc(doc(visitor, "lexicon/catalog"), catalog));
+await assertSucceeds(setDoc(doc(editor, "lexicon_forms/be_stay_you_none_modal"), form));
+await assertFails(getDoc(doc(unauth, "lexicon_forms/be_stay_you_none_modal")));
+await assertSucceeds(
+  setDoc(doc(editor, "lexicon_publish/meta"), {
+    chunkCount: 1,
+    sha256: "a".repeat(64),
+    form_count: 1,
+    publishedAt: "2026-12-30T00:00:00.000Z",
+    publishedBy: "editor-1",
+  }),
+);
+await assertSucceeds(
+  setDoc(doc(editor, "lexicon_publish/chunk_0"), {
+    index: 0,
+    payload: "{\"forms\":[]}",
+  }),
+);
+await assertSucceeds(getDoc(doc(unauth, "lexicon_publish/meta")));
+await assertSucceeds(getDoc(doc(unauth, "lexicon_publish/chunk_0")));
+await assertFails(
+  setDoc(doc(visitor, "lexicon_publish/meta"), {
+    chunkCount: 1,
+    sha256: "a".repeat(64),
+    form_count: 1,
+    publishedAt: "2026-12-30T00:00:00.000Z",
+    publishedBy: "visitor-1",
+  }),
+);
+
 await testEnv.cleanup();
 console.log("Firestore rules tests passed.");

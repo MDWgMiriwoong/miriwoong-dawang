@@ -253,5 +253,78 @@ service cloud.firestore {
         && validLanguageDirections(request.resource.data);
       allow delete: if false;
     }
+
+    function validLexiconCatalog(data) {
+      return data.keys().hasAll(['schema_version', 'verbs', 'categories', 'updatedAt', 'updatedBy'])
+        && data.schema_version is int
+        && data.verbs is list
+        && data.categories is list
+        && data.updatedAt is string
+        && data.updatedBy is string;
+    }
+
+    function validLexiconForm(data, formId) {
+      return data.form_id == formId
+        && data.verb_id is string
+        && data.subject is string
+        && data.object is string
+        && data.tense is string
+        && data.form_type is string
+        && data.miriwoong_form is string
+        && data.miriwoong_form.size() > 0
+        && data.miriwoong_form.size() <= 80
+        && data.english_translation is string
+        && data.english_translation.size() <= 300
+        && data.attestation_status in ['attested', 'unattested', 'uncertain']
+        && data.notes is string
+        && data.notes.size() <= 1000
+        && data.segments is list
+        && data.updatedAt is string
+        && data.updatedBy is string;
+    }
+
+    function validPublishMeta(data) {
+      return data.keys().hasAll(['chunkCount', 'sha256', 'form_count', 'publishedAt', 'publishedBy'])
+        && data.chunkCount is int
+        && data.chunkCount > 0
+        && data.chunkCount <= 8
+        && data.sha256 is string
+        && data.sha256.size() == 64
+        && data.form_count is int
+        && data.publishedAt is string
+        && data.publishedBy is string;
+    }
+
+    function validPublishChunk(data, chunkId) {
+      return chunkId.matches('^chunk_[0-7]$')
+        && data.index is int
+        && data.index >= 0
+        && data.index <= 7
+        && data.payload is string
+        && data.payload.size() > 0
+        && data.payload.size() <= 900000;
+    }
+
+    match /lexicon/{docId} {
+      allow get, list: if isEditor();
+      allow create, update: if isEditor() && docId == 'catalog' && validLexiconCatalog(request.resource.data);
+      allow delete: if false;
+    }
+
+    match /lexicon_forms/{formId} {
+      allow get, list: if isEditor();
+      allow create, update: if isEditor() && validLexiconForm(request.resource.data, formId);
+      allow delete: if false;
+    }
+
+    match /lexicon_publish/{docId} {
+      allow get: if docId == 'meta' || docId.matches('^chunk_[0-7]$');
+      allow list: if false;
+      allow create, update: if isEditor() && (
+        (docId == 'meta' && validPublishMeta(request.resource.data))
+        || validPublishChunk(request.resource.data, docId)
+      );
+      allow delete: if isEditor() && docId.matches('^chunk_[0-7]$');
+    }
   }
 }

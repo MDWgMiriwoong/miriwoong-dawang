@@ -16,5 +16,5 @@ data/source/
 .env
 .env.*
 
-# Verb Builder database, kept local unless sharing is authorised.
-public/data/verbs.json
+# Local Verb Builder copies can stay untracked until a publish writes this file.
+# The shared GitHub Pages copy is public/data/verbs.json after an authorised publish.

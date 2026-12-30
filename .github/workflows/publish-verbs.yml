@@ -1,0 +1,88 @@
+name: Publish shared verbs
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "*/30 * * * *"
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    outputs:
+      approved: ${{ steps.release.outputs.approved }}
+      changed: ${{ steps.fetch.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check public-release approval
+        id: release
+        run: |
+          if [ -f PUBLIC_RELEASE_APPROVED ]; then
+            echo "approved=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "approved=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Fetch the published verb snapshot
+        id: fetch
+        run: |
+          before=""
+          if [ -f public/data/verbs.json ]; then
+            before=$(sha256sum public/data/verbs.json | awk '{print $1}')
+          fi
+          node scripts/fetch-published-verbs.mjs
+          after=""
+          if [ -f public/data/verbs.json ]; then
+            after=$(sha256sum public/data/verbs.json | awk '{print $1}')
+          fi
+          if [ -n "$after" ] && [ "$before" != "$after" ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Save the shared verb file
+        if: steps.fetch.outputs.changed == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/data/verbs.json
+          git diff --cached --quiet || git commit -m "Update the shared verb database."
+          git push
+      - run: npm ci
+        if: steps.release.outputs.approved == 'true' && steps.fetch.outputs.changed == 'true'
+      - run: npm run validate:geo
+        if: steps.release.outputs.approved == 'true' && steps.fetch.outputs.changed == 'true'
+      - run: npm run validate:audio
+        if: steps.release.outputs.approved == 'true' && steps.fetch.outputs.changed == 'true'
+      - run: npm run build
+        if: steps.release.outputs.approved == 'true' && steps.fetch.outputs.changed == 'true'
+      - uses: actions/upload-pages-artifact@v3
+        if: steps.release.outputs.approved == 'true' && steps.fetch.outputs.changed == 'true'
+        with:
+          path: dist
+
+  deploy:
+    needs: publish
+    if: needs.publish.outputs.approved == 'true' && needs.publish.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

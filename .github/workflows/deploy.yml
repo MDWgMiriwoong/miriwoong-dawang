@@ -32,6 +32,8 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - name: Fetch the published verb snapshot
+        run: node scripts/fetch-published-verbs.mjs
       - run: npm ci
       - run: npm run validate:geo
       - run: npm run validate:audio
